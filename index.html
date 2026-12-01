@@ -4807,7 +4807,11 @@ function revisar(){const A=ARM;const out=[];const add=(s,t,d)=>out.push({s,t,d})
   const imp=[A.introImp,...A.puntos.map(p=>p.imp),A.imp1,A.imp2].filter(x=>x&&x.trim()).length;add(imp>=3?"ok":"av",`Frases de impacto: ${imp}`,imp>=3?"":"Reparta varias a lo largo del mensaje, no solo al final.");
   const cw=w(A.concl);add(A.concl.trim()&&cw<=170?"ok":A.concl.trim()?"av":"no","Conclusión corta y firme",!A.concl.trim()?"Falta la conclusión.":cw>170?`Tiene ${cw} palabras: acórtela.`:"");
   add((A.imp1||"").trim()||(A.imp2||"").trim()?"ok":"av","Frases de cierre",(A.imp1||"").trim()||(A.imp2||"").trim()?"":"Agregue una o dos frases de impacto para cerrar.");
-  if(NOMBRES){const md=croquisToMd(A);const s=new Set();for(const x of md.match(/\b[A-ZÁÉÍÓÚÑ][a-záéíóúñ]+\b/g)||[])if(NOMBRES.has(x)&&!/^(Dios|Señor|Jesús|Cristo|Espíritu|Padre|Hijo)$/.test(x))s.add(x);
+  if(NOMBRES){/* sin citas (Marcos 11:22) ni palabras al comienzo de una frase («Todos…»), que no son personajes */
+    const md=croquisToMd(A).replace(/(?:[1-3]\s?)?[A-ZÁÉÍÓÚÑ][a-záéíóúñ]+\.?\s+\d+:\d+(?:\s*[-–]\s*\d+)?/g," ");const s=new Set();
+    const NO=/^(Dios|Señor|Jesús|Cristo|Espíritu|Padre|Hijo|Todos|Palabra|Verbo|Rey|Santo|Amén|Gracia|Vida|Luz|Camino|Verdad|Fe|Amor|Iglesia|Reino)$/;
+    for(const m of md.matchAll(/(?<![\p{L}])[A-ZÁÉÍÓÚÑ][a-záéíóúñ]+(?![\p{L}])/gu)){const x=m[0];if(!NOMBRES.has(x)||NO.test(x))continue;
+      const antes=md.slice(Math.max(0,m.index-4),m.index);if(/(^|[.!?¡¿«"“\n#>*-]\s*)$/.test(antes)&&m.index>0||m.index===0)continue;s.add(x)}
     add(s.size<=4?"ok":"av",`Personajes: ${s.size}`,s.size>4?`Menciona a ${[...s].slice(0,7).join(", ")}…: muchos personajes pueden desviar el tema.`:"")}
   add(A.apoyo.trim()?"ok":"av","Textos de apoyo al final",A.apoyo.trim()?"":"Agregue algunos en el paso 5.");
   const d=dur();add(d>=25&&d<=65?"ok":"av",`Duración estimada: ${d} minuto${d===1?"":"s"}`,d<25?"Es corto para una enseñanza completa: desarrolle más los puntos.":d>65?"Es largo: considere recortar.":"");
