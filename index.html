@@ -4623,6 +4623,210 @@ function arSheet(kind,mdSrc,titulo){
   const wa=$("#armwa");if(wa)wa.onclick=async()=>{const t=waText(out);try{if(navigator.share){await navigator.share({text:t});return}}catch(e){if(e&&e.name==="AbortError")return}location.href="https://wa.me/?text="+encodeURIComponent(t)};
 }
 
+/* ============ Kerigma: «Del texto al púlpito» en 6 pasos (dic 2026) ============
+   Se monta sobre la pantalla de armar la enseñanza (viewArmar). El paso 4 es el croquis de siempre.
+   Sin IA y sin internet: usa la Biblia, las introducciones a los libros, personas y lugares, las referencias
+   cruzadas y el banco de ilustraciones que ya trae la app. Lo del método se guarda en el mismo sermón: OPEN.metodo. */
+(function(){
+const PASOS=[["Texto","Escoja y conozca el pasaje"],["Observar","Mire el texto con lupa"],["El mensaje","Dígalo en una frase"],["Estructura","Arme los puntos"],["Enriquecer","Citas, personajes e ilustraciones"],["Revisar y predicar","Revise y salga al púlpito"]];
+const CONSEJO=[
+ "No escoja el texto para sostener lo que ya quería decir: deje que el texto le diga qué predicar. Léalo varias veces, en voz alta, antes de escribir una sola línea.",
+ "Antes de preguntarse qué significa, pregúntese qué dice. Las palabras que se repiten y los «porque» y «por tanto» suelen guardar el corazón del pasaje.",
+ "Si no puede decir su mensaje en una frase, todavía no lo tiene claro. Esa frase es su brújula: cada punto debe ayudar a llevarla a la congregación.",
+ "Pocos puntos bien desarrollados predican más que muchos puntos sueltos. Cada punto debe salir del texto y tener su cita.",
+ "Una historia bíblica bien contada vale más que diez citas sueltas. Use pocos personajes y desarrolle bien cada uno, para no desviarse del tema.",
+ "Termine con fuerza y sin alargarse: una conclusión corta y firme deja el mensaje sembrado. Y ore por el mensaje antes de subir al púlpito."];
+const st=document.createElement("style");st.textContent=`
+.kg-steps{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin:14px 0 16px;counter-reset:kg}
+.kg-steps button{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 10px 10px 12px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);font:inherit;text-align:left;cursor:pointer;min-height:64px}
+.kg-steps button b{font-size:14.5px;font-weight:600;line-height:1.2}.kg-steps button small{font-size:12px;color:var(--muted);line-height:1.25}
+.kg-steps button i{font-style:normal;font-size:12px;font-weight:700;color:var(--oro-t,#8C6D2E);letter-spacing:.04em}
+.kg-steps button.on{background:var(--azul,#1D3557);border-color:transparent;color:#fff}.kg-steps button.on small,.kg-steps button.on i{color:#E3C77E}
+.kg-steps button.ok:not(.on)::after{content:"✓";position:absolute;top:8px;right:10px;color:#2E8B57;font-weight:700}
+.kg-ring{display:flex;align-items:center;gap:10px;margin:-4px 0 12px;font-size:14px;color:var(--muted)}
+.kg-ring .tr{flex:0 1 240px;height:8px;border-radius:5px;background:var(--sunk,#F0EEE8);overflow:hidden}.kg-ring .tr i{display:block;height:100%;background:#C9A24A;border-radius:5px}
+.kg-panel{display:grid;gap:14px}
+.kg-card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px 18px}
+.kg-card h3{margin:0 0 8px;font-size:18px}
+.kg-tip{display:flex;gap:12px;align-items:flex-start;background:color-mix(in srgb,#C9A24A 10%,var(--surface));border:1px solid color-mix(in srgb,#C9A24A 35%,transparent);border-radius:14px;padding:12px 14px;font-size:14.5px;line-height:1.5}
+.kg-tip b{display:block;font-size:12.5px;color:var(--oro-t,#8C6D2E);letter-spacing:.03em;margin-bottom:2px}
+.kg-tip svg{flex:none;width:22px;height:22px;stroke:#C9A24A;fill:none;stroke-width:1.7;margin-top:2px}
+.kg-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.kg-row input[type=text]{flex:1 1 220px;min-height:44px;font-size:16px;padding:8px 12px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+.kg-txt{font-family:var(--f-read,Georgia,serif);font-size:19px;line-height:1.75}
+.kg-txt .v{cursor:pointer;border-radius:4px}.kg-txt .v sup{font-family:var(--f-ui);font-size:.55em;font-weight:600;color:var(--oro-t,#8C6D2E);margin:0 .25em 0 .1em}
+.kg-txt .v.sel{background:color-mix(in srgb,#C9A24A 20%,transparent)}.kg-txt .v.has sup{background:#C9A24A;color:#fff;border-radius:6px;padding:0 4px}
+.kg-txt .rp{border-radius:3px;padding:0 1px}.kg-txt .cn{text-decoration:underline 2px #1D3557;text-underline-offset:4px;font-weight:600}.kg-txt .md{font-style:italic;border-bottom:2px dotted #B3412F}
+.kg-legend{display:flex;gap:8px 16px;flex-wrap:wrap;font-size:13.5px;color:var(--muted);margin-top:8px}
+.kg-legend span{display:inline-flex;align-items:center;gap:6px}.kg-legend i{width:14px;height:14px;border-radius:4px;display:inline-block}
+.kg-ctx{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px;margin-top:8px}
+.kg-ctx div{background:var(--sunk,#F0EEE8);border-radius:12px;padding:10px 12px;font-size:14.5px}.kg-ctx div b{display:block;font-size:12.5px;color:var(--muted);font-weight:600;margin-bottom:2px}
+.kg-q{display:grid;gap:10px}.kg-q label{display:grid;gap:4px;font-size:14.5px;font-weight:600}
+.kg-q textarea,.kg-card textarea{min-height:64px;font:16px/1.5 var(--f-ui,inherit);padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink);resize:vertical;width:100%;box-sizing:border-box}
+.kg-frase{font-family:var(--f-read,Georgia,serif);font-size:22px!important;min-height:90px!important}
+.kg-types{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:8px}
+.kg-types button{text-align:left;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);font:inherit;cursor:pointer}.kg-types button b{display:block;margin-bottom:2px}.kg-types button span{font-size:13.5px;color:var(--muted)}
+.kg-types button.on{border-color:var(--azul,#1D3557);box-shadow:inset 0 0 0 2px var(--azul,#1D3557)}
+.kg-sug{display:grid;gap:6px;margin-top:6px}.kg-sug button{display:flex;justify-content:space-between;gap:10px;text-align:left;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);font:inherit;cursor:pointer}
+.kg-sug button span{font-size:14.5px}.kg-sug button em{font-style:normal;flex:none;font-size:13px;color:var(--azul,#1D3557);font-weight:600}
+.kg-chk{list-style:none;margin:0;padding:0}.kg-chk li{display:flex;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:15px}.kg-chk li:last-child{border-bottom:0}
+.kg-chk li i{flex:none;width:22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-style:normal;font-size:13px;font-weight:700;color:#fff;background:#2E8B57}
+.kg-chk li.av i{background:#C9A24A}.kg-chk li.no i{background:#B3412F}.kg-chk li small{display:block;color:var(--muted);font-size:13.5px}
+.kg-nav{display:flex;justify-content:space-between;gap:8px;margin-top:4px}
+.kg-dur{font-variant-numeric:tabular-nums;font-weight:700;color:var(--azul,#1D3557)}
+.kg-hide{display:none!important}
+@media(max-width:900px){.kg-steps{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:520px){.kg-steps{grid-template-columns:repeat(2,minmax(0,1fr))}.kg-steps button{min-height:54px}.kg-steps button small{display:none}.kg-txt{font-size:17.5px}}
+`;document.head.appendChild(st);
+const E=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const N=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");
+const TIP='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3Z"/></svg>';
+let M=null,ID=null,saveT=0;
+const meta=()=>{if(!OPEN)return null;if(!OPEN.metodo)OPEN.metodo={paso:0,ref:"",obs:{notas:{},q:{}},frase:"",tipo:""};const m=OPEN.metodo;m.obs=m.obs||{notas:{},q:{}};m.obs.notas=m.obs.notas||{};m.obs.q=m.obs.q||{};return m};
+const guardar=()=>{clearTimeout(saveT);saveT=setTimeout(()=>{try{if(typeof flushArm==="function")flushArm();else saveOpen()}catch(e){}},500)};
+const rango=()=>{const r=typeof parseRef==="function"&&M.ref?parseRef(M.ref):null;if(!r||!BIBLE)return null;const ch=BIBLE[r.b].chs[r.c-1]||[];const a=r.v1||1,z=r.v2||r.v1||Math.min(ch.length,a+19);return {b:r.b,c:r.c,a,z:Math.min(z,ch.length,a+40),ch}};
+const lbl=R=>`${BIBLE[R.b].name} ${R.c}:${R.a}${R.z>R.a?"-"+R.z:""}`;
+/* ---------- qué tan avanzado va cada paso ---------- */
+function hecho(i){const A=typeof ARM!=="undefined"?ARM:null;if(!A||!M)return false;
+  if(i===0)return !!(M.ref&&rango());if(i===1)return Object.values(M.obs.notas).some(x=>x&&x.trim())||Object.values(M.obs.q).some(x=>x&&x.trim());
+  if(i===2)return (M.frase||"").trim().length>12;if(i===3)return A.puntos.filter(p=>p.t.trim()).length>=2&&!!A.intro.trim();
+  if(i===4)return A.puntos.some(p=>p.cref.trim())&&(!!A.apoyo.trim()||A.puntos.some(p=>p.imp.trim()));if(i===5)return revisar().filter(x=>x.s==="ok").length>=revisar().length-1;return false}
+/* ---------- montar ---------- */
+function montar(){const form=document.getElementById("armform");if(!form||document.getElementById("kgsteps"))return;M=meta();if(!M)return;ID=OPEN.id;
+  if(!M.ref&&ARM&&ARM.ref)M.ref=ARM.ref;
+  const v=document.getElementById("view");const h1=v.querySelector("h1");if(h1){h1.textContent="Del texto al púlpito";const le=h1.nextElementSibling;if(le&&le.classList.contains("lede"))le.textContent="Seis pasos para sacar el mensaje del texto y llevarlo al púlpito. Usted escribe; la app le da el método y las herramientas. Todo se guarda solo."}
+  const steps=document.createElement("nav");steps.className="kg-steps";steps.id="kgsteps";steps.setAttribute("aria-label","Pasos");
+  const ring=document.createElement("div");ring.className="kg-ring";ring.id="kgring";
+  const panel=document.createElement("section");panel.className="kg-panel";panel.id="kgpanel";
+  const tabs=v.querySelector(".arm-tabs");tabs.parentNode.insertBefore(steps,tabs);steps.after(ring);ring.after(panel);
+  steps.onclick=e=>{const b=e.target.closest("[data-p]");if(b)ir(+b.dataset.p)};
+  ir(M.paso||0,true)}
+function pintarPasos(){const s=document.getElementById("kgsteps");if(!s)return;const n=PASOS.filter((_,i)=>hecho(i)).length;
+  s.innerHTML=PASOS.map(([t,d],i)=>`<button type="button" data-p="${i}" class="${i===M.paso?"on":""} ${hecho(i)?"ok":""}" aria-current="${i===M.paso?"step":"false"}"><i>Paso ${i+1}</i><b>${t}</b><small>${d}</small></button>`).join("");
+  const r=document.getElementById("kgring");if(r)r.innerHTML=`<span class="tr"><i style="width:${n/6*100}%"></i></span><span>${n} de 6 pasos · duración estimada <span class="kg-dur">${dur()} min</span></span>`}
+function ir(i,first){M.paso=Math.max(0,Math.min(5,i));if(!first)guardar();const v=document.getElementById("view");
+  const arm=[v.querySelector(".arm-tabs"),document.getElementById("arm"),v.querySelector(".arm-actions")];
+  arm.forEach(x=>x&&x.classList.toggle("kg-hide",M.paso!==3));
+  const p=document.getElementById("kgpanel");p.innerHTML=[paso0,paso1,paso2,paso3,paso4,paso5][M.paso]();
+  p.insertAdjacentHTML("beforeend",`<div class="kg-tip">${TIP}<div><b>Consejo del Pastor Antonio Sierra J.</b>${E(CONSEJO[M.paso])}</div></div>${M.paso===3?"":`<div class="kg-nav"><button class="btn ghost" type="button" data-kn="-1" ${M.paso===0?"disabled":""}>‹ Paso anterior</button>${M.paso<5?`<button class="btn primary" type="button" data-kn="1">Siguiente paso ›</button>`:""}</div>`}`);
+  if(M.paso===3){/* en el paso 4 la navegación va debajo del croquis */const a=v.querySelector(".arm-actions");if(a&&!a.querySelector("[data-kn]"))a.insertAdjacentHTML("afterbegin",`<button class="btn ghost" type="button" data-kn="-1">‹ Paso anterior</button><button class="btn primary" type="button" data-kn="1">Siguiente paso ›</button>`)}
+  [wire0,wire1,wire2,wire3,wire4,wire5][M.paso](p);pintarPasos();if(!first)document.getElementById("kgsteps").scrollIntoView({block:"start",behavior:"smooth"})}
+document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-kn]");if(!b||!M)return;ir(M.paso+ +b.dataset.kn)});
+/* ---------- duración ---------- */
+function dur(){try{const t=croquisToMd(ARM).replace(/[#>*\-]/g," ");const w=t.split(/\s+/).filter(Boolean).length;return Math.max(1,Math.round(w/115))}catch(e){return 0}}
+/* ---------- paso 1: texto ---------- */
+function paso0(){const R=rango();return `<div class="kg-card"><h3>¿Qué pasaje va a predicar?</h3>
+  <div class="kg-row"><input type="text" id="kgref" value="${E(M.ref)}" placeholder="Ej.: Marcos 11:22-24" aria-label="Pasaje"><button class="btn primary" type="button" id="kgver">Ver el pasaje</button></div>
+  ${R?`<p class="label" style="margin:14px 0 6px">${E(lbl(R))} · ${E(BVER.abbr)}</p><div class="kg-txt">${verses(R,false)}</div>
+  <div class="kg-row" style="margin-top:12px"><button class="btn" type="button" id="kgusar">Usar este texto en la enseñanza</button><button class="btn ghost" type="button" id="kgguia">Abrir la Guía del pasaje</button></div>`:M.ref?`<p class="muted">No encontré ese pasaje. Escríbalo así: Libro capítulo:versículo, por ejemplo «Juan 3:16-18».</p>`:""}</div>
+  ${R?`<div class="kg-card"><h3>El contexto del libro</h3><div id="kgctx" class="kg-ctx"><div><b>Cargando…</b></div></div></div><div class="kg-card"><h3>Personas y lugares de este pasaje</h3><div id="kgpl" class="chips"><span class="muted">Buscando…</span></div></div>`:""}`}
+function wire0(p){const go1=()=>{M.ref=p.querySelector("#kgref").value.trim();guardar();ir(0,true)};p.querySelector("#kgver").onclick=go1;p.querySelector("#kgref").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();go1()}};
+  const R=rango();if(!R)return;
+  p.querySelector("#kgusar").onclick=()=>{ARM.ref=lbl(R);ARM.texto=[...Array(R.z-R.a+1)].map((_,k)=>(k?sup(R.a+k):"")+R.ch[R.a+k-1]).join(" ");if(typeof drawArmForm==="function")drawArmForm();guardar();toast("Listo: el texto quedó al comienzo de la enseñanza")};
+  p.querySelector("#kgguia").onclick=()=>{try{flushArm()}catch(e){}go("guia",{b:R.b,c:R.c,v1:R.a,v2:R.z})};
+  if(typeof beGet==="function")beGet("intros.json").then(I=>{const x=I&&I[R.b];const el=document.getElementById("kgctx");if(!el)return;if(!x){el.innerHTML='<div>Sin datos de este libro.</div>';return}
+    el.innerHTML=[["Quién lo escribió",x.a],["Cuándo",x.f],["Para quiénes",x.d],["De qué trata",x.t],["Para qué se escribió",x.p]].filter(y=>y[1]).map(([t,d])=>`<div><b>${t}</b>${E(d)}</div>`).join("")}).catch(()=>{});
+  personasLugares(R)}
+function verses(R,obs){const words=obs?marcas(R):null;let out="";for(let v=R.a;v<=R.z;v++){const t=R.ch[v-1];if(!t)continue;
+  out+=`<span class="v${obs&&M.obs.notas[v]?" has":""}" data-v="${v}"><sup>${v}</sup>${obs?pintar(t,words):E(t)}</span> `}return out}
+async function personasLugares(R){const el=document.getElementById("kgpl");if(!el)return;const out=[];
+  try{if(typeof bePer==="function"){const P=await bePer();if(!P._kg){P._kg=new Map();for(const [u,x] of Object.entries(P.p)){if(x.n&&!P._kg.has(x.n))P._kg.set(x.n,u)}}
+    const txt=[];for(let v=R.a;v<=R.z;v++)txt.push(R.ch[v-1]||"");const seen=new Set();
+    for(const w of txt.join(" ").match(/\b[A-ZÁÉÍÓÚÑ][a-záéíóúñ]+\b/g)||[]){if(seen.has(w)||!P._kg.has(w)||/^(Dios|Señor|Espíritu|Hijo|Padre|Cristo)$/.test(w))continue;seen.add(w);out.push(`<button class="chip" type="button" data-qu="${E(P._kg.get(w))}">${E(w)}</button>`)}}}catch(e){}
+  try{if(typeof stLug==="function"){await stLug();const ids=new Set();for(let v=R.a;v<=R.z;v++)(ST.vlug.get(`${R.b}.${R.c}.${v}`)||[]).forEach(i=>ids.add(i));[...ids].forEach(i=>out.push(`<button class="chip" type="button" data-lug="${i}">📍 ${E(ST.lug[i].n)}</button>`))}}catch(e){}
+  el.innerHTML=out.join("")||'<span class="muted">No hay personas ni lugares registrados en este pasaje.</span>';
+  el.onclick=e=>{const q=e.target.closest("[data-qu]"),l=e.target.closest("[data-lug]");try{flushArm()}catch(_){}if(q)go("quien",{id:q.dataset.qu});if(l)go("lugares",{sel:+l.dataset.lug})}}
+/* ---------- paso 2: observar ---------- */
+const STOP=new Set("a al algo ante antes aquel aquella aquellas aquellos aqui asi aun cada como con contra cual cuales cuando de del desde donde dos el ella ellas ellos en entre era eran es esa esas ese eso esos esta estaba estas este esto estos fue fueron ha han hasta hay la las le les lo los mas me mi mis muy nada ni no nos o os otra otro para pero por porque pues que se sea ser si sin sino sobre su sus tambien tan te tu tus un una uno unos y ya yo el vosotros nosotros ellos dijo dice cosa cosas todo todos toda todas".split(" "));
+const CONEC=["porque","pues","por tanto","asi que","para que","pero","mas","entonces","si","de manera que","de modo que","por lo cual","aunque"];
+const NOMAND=new Set("ciudad verdad maldad bondad voluntad piedad sed red pared merced vid david heredad humildad necesidad vanidad iniquidad eternidad potestad soledad edad mitad sanidad caridad claridad oscuridad libertad majestad santidad fidelidad enfermedad hermandad novedad amistad lid madrid".split(" "));
+const COL=["#F7D774","#9FD8B2","#A9CBF2","#F4B6CC","#F7C08A","#C9B8EE"];
+const FORMA=new Map();
+function marcas(R){const cnt=new Map();for(let v=R.a;v<=R.z;v++)for(const tok of (R.ch[v-1]||"").match(/[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+/g)||[]){const w=N(tok);if(w.length<4||STOP.has(w))continue;cnt.set(w,(cnt.get(w)||0)+1);if(!FORMA.has(w))FORMA.set(w,tok.toLowerCase())}
+  const rep=[...cnt].filter(([,n])=>n>=2).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([w],i)=>[w,COL[i]]);return new Map(rep)}
+function pintar(t,rep){return t.split(/(\s+)/).map(tok=>{if(/^\s+$/.test(tok))return tok;const w=N(tok).replace(/[^a-zñ]/g,"");
+  if(rep.has(w))return `<span class="rp" style="background:${rep.get(w)}">${E(tok)}</span>`;
+  if(["porque","pues","pero","mas","entonces","aunque"].includes(w))return `<span class="cn">${E(tok)}</span>`;
+  if(w.length>2&&/(ad|ed|id)$/.test(w)&&!NOMAND.has(w)&&!rep.has(w))return `<span class="md">${E(tok)}</span>`;
+  return E(tok)}).join("")}
+const PREG=[["quien","¿Quién habla, a quién le habla y en qué situación?"],["antes","¿Qué pasa antes y después de este pasaje?"],["repite","¿Qué palabras o ideas se repiten? ¿Por qué cree que se repiten?"],["manda","¿Qué manda, qué promete o qué advierte el texto?"],["dios","¿Qué muestra este pasaje acerca de Dios?"]];
+function paso1(){const R=rango();if(!R)return `<div class="kg-card"><h3>Primero escoja el pasaje</h3><p class="muted" style="margin:0">En el paso 1 escriba el pasaje que va a predicar.</p></div>`;
+  const rep=marcas(R);return `<div class="kg-card"><h3>${E(lbl(R))}: mírelo con lupa</h3><p class="muted" style="margin:0 0 10px">La app marca sola lo que conviene mirar. Toque un versículo para escribir lo que observa en él.</p>
+  <div class="kg-txt" id="kgobs">${verses(R,true)}</div>
+  <div class="kg-legend">${[...rep].map(([w,c])=>`<span><i style="background:${c}"></i>«${E(FORMA.get(w)||w)}» se repite</span>`).join("")}<span><i style="background:transparent;border-bottom:2px solid #1D3557;border-radius:0"></i>palabras que conectan (porque, pues, pero…)</span><span><i style="background:transparent;border-bottom:2px dotted #B3412F;border-radius:0"></i>posibles mandatos</span></div>
+  <div id="kgnota"></div></div>
+  <div class="kg-card"><h3>Preguntas para observar</h3><div class="kg-q">${PREG.map(([k,q])=>`<label>${q}<textarea data-q="${k}" rows="2">${E(M.obs.q[k]||"")}</textarea></label>`).join("")}</div></div>`}
+function wire1(p){p.querySelectorAll("[data-q]").forEach(t=>t.oninput=()=>{M.obs.q[t.dataset.q]=t.value;guardar();pintarPasos()});
+  const o=p.querySelector("#kgobs");if(!o)return;o.onclick=e=>{const s=e.target.closest(".v");if(!s)return;const v=+s.dataset.v;o.querySelectorAll(".v").forEach(x=>x.classList.toggle("sel",x===s));
+    const n=p.querySelector("#kgnota");n.innerHTML=`<label class="label" style="display:block;margin:12px 0 4px">Lo que observo en el versículo ${v}</label><textarea id="kgnt" rows="3">${E(M.obs.notas[v]||"")}</textarea>`;
+    const ta=n.querySelector("textarea");ta.focus();ta.oninput=()=>{M.obs.notas[v]=ta.value;s.classList.toggle("has",!!ta.value.trim());guardar();pintarPasos()}}}
+/* ---------- paso 3: el mensaje en una frase ---------- */
+function paso2(){return `<div class="kg-card"><h3>El mensaje del texto en una frase</h3><p class="muted" style="margin:0 0 10px">Escriba en una línea lo que el pasaje enseña. No tiene que aparecer en el sermón: es su guía para no salirse del tema.</p>
+  <textarea class="kg-frase" id="kgfrase" rows="3" placeholder="Ej.: La fe no niega la montaña: confía en lo que Dios ya dijo.">${E(M.frase||"")}</textarea>
+  <p class="muted" style="margin:8px 0 0;font-size:14px" id="kgfn"></p></div>
+  ${Object.values(M.obs.q).some(x=>x&&x.trim())||Object.values(M.obs.notas).some(x=>x&&x.trim())?`<div class="kg-card"><h3>Lo que observó</h3>${[...PREG.filter(([k])=>(M.obs.q[k]||"").trim()).map(([k,q])=>`<p style="margin:0 0 8px"><b style="font-size:14px">${q}</b><br>${E(M.obs.q[k])}</p>`),...Object.entries(M.obs.notas).filter(([,t])=>t&&t.trim()).map(([v,t])=>`<p style="margin:0 0 8px"><b style="font-size:14px">Versículo ${E(v)}</b><br>${E(t)}</p>`)].join("")}</div>`:""}`}
+function wire2(p){const t=p.querySelector("#kgfrase"),n=p.querySelector("#kgfn");const cnt=()=>{const w=t.value.trim().split(/\s+/).filter(Boolean).length;n.textContent=w?(w>30?`${w} palabras: intente decirla más corta, en una sola idea.`:`${w} palabras. Bien: corta y clara.`):""};cnt();
+  t.oninput=()=>{M.frase=t.value;cnt();guardar();pintarPasos()}}
+/* ---------- paso 4: estructura (el croquis) ---------- */
+const TIPOS=[["expositivo","Expositivo","Los puntos siguen el orden del pasaje, versículo por versículo."],["tematico","Temático","Cada punto es un aspecto del tema, cada uno con su propio texto."],["personaje","Sobre un personaje","Momentos de su vida y lo que Dios enseña con cada uno."],["narrativo","Narrativo","La historia contada en escenas, hasta lo que Dios hizo."]];
+const GUIA={expositivo:"Divida el pasaje en sus partes naturales y haga un punto por cada parte, en el mismo orden del texto.",tematico:"Escoja tres o cuatro aspectos del tema. Cada punto necesita su propio texto bíblico que lo sostenga.",personaje:"Escoja tres o cuatro momentos de la vida del personaje. En cada uno, muestre lo que Dios enseña. No mezcle muchos personajes.",narrativo:"Cuente la historia en escenas: cómo empezó, el problema, lo que Dios hizo y cómo terminó. Cada escena puede ser un punto."};
+function paso3(){return `<div class="kg-card"><h3>¿Qué forma tendrá el mensaje?</h3><div class="kg-types">${TIPOS.map(([k,t,d])=>`<button type="button" data-tp="${k}" class="${M.tipo===k?"on":""}"><b>${t}</b><span>${d}</span></button>`).join("")}</div>
+  ${M.tipo?`<p style="margin:10px 0 0;font-size:15px">${E(GUIA[M.tipo])}</p>`:""}
+  ${M.frase?`<p class="muted" style="margin:10px 0 0;font-size:14px">Su frase guía: <i>«${E(M.frase)}»</i></p>`:""}
+  <p class="muted" style="margin:10px 0 0;font-size:14px">Escriba abajo cada parte. La duración estimada se ve arriba, junto al avance.</p></div>`}
+function wire3(p){p.querySelectorAll("[data-tp]").forEach(b=>b.onclick=()=>{M.tipo=b.dataset.tp;guardar();ir(3,true)});
+  const f=document.getElementById("armform");if(f&&!f._kg){f._kg=1;f.addEventListener("input",()=>{clearTimeout(f._t);f._t=setTimeout(pintarPasos,600)})}}
+/* ---------- paso 5: enriquecer ---------- */
+function paso4(){return `<div class="kg-card"><h3>Enriquezca cada punto</h3><p class="muted" style="margin:0 0 6px">Para cada punto, la app le sugiere textos que se relacionan con su cita y lo que tiene en el banco de ilustraciones. Toque una sugerencia para agregarla.</p>
+  <div id="kgen">${ARM.puntos.map((pt,i)=>`<div style="margin-top:14px"><b>${["I","II","III","IV","V","VI","VII","VIII"][i]||i+1}. ${E(pt.t||"Punto sin título")}</b>${pt.cref?` <span class="muted" style="font-size:14px">· ${E(pt.cref)}</span>`:` <span class="muted" style="font-size:14px">· todavía sin cita</span>`}<div class="kg-sug" data-pi="${i}"><span class="muted" style="font-size:14px">Buscando…</span></div>
+  <label class="label" style="display:block;margin:10px 0 4px">Frase de impacto de este punto</label><textarea rows="2" data-imp="${i}" placeholder="Una frase corta y fuerte">${E(pt.imp||"")}</textarea></div>`).join("")}</div></div>
+  <div class="kg-card"><h3>Textos de apoyo (van al final)</h3><textarea id="kgap" rows="2" placeholder="Ej.: Hebreos 11:6 · Santiago 1:3">${E(ARM.apoyo||"")}</textarea></div>`}
+function wire4(p){p.querySelectorAll("[data-imp]").forEach(t=>t.oninput=()=>{ARM.puntos[+t.dataset.imp].imp=t.value;guardar();pintarPasos()});
+  const ap=p.querySelector("#kgap");ap.oninput=()=>{ARM.apoyo=ap.value;guardar();pintarPasos()};
+  const banco=typeof bancoAll==="function"?bancoAll():[];
+  ARM.puntos.forEach(async(pt,i)=>{const box=p.querySelector(`[data-pi="${i}"]`);if(!box)return;const out=[];
+    const r=pt.cref&&typeof parseRef==="function"?parseRef(pt.cref):null;
+    if(r&&typeof stXref==="function"){try{const X=await stXref();const raw=X[`${r.b}.${r.c}.${r.v1||1}`];if(raw)raw.split(";").slice(0,4).forEach(s=>{const m=s.match(/^(\d+)\.(\d+)\.(\d+)/);if(!m)return;const b=+m[1],c=+m[2],v=+m[3];const t=(BIBLE[b].chs[c-1]||[])[v-1]||"";out.push({k:"ref",lab:`${BIBLE[b].name} ${c}:${v}`,t})})}catch(e){}}
+    const keys=N(pt.t+" "+pt.ap).match(/[a-zñ]{5,}/g)||[];
+    banco.filter(x=>keys.some(k=>N([x.texto,(x.temas||[]).join(" ")].join(" ")).includes(k))).slice(0,3).forEach(x=>out.push({k:"banco",lab:(typeof BTIPOS!=="undefined"&&BTIPOS[x.tipo])||"Del banco",t:x.texto}));
+    box.innerHTML=out.length?out.map((o,j)=>`<button type="button" data-k="${o.k}" data-j="${j}"><span><b style="font-size:13.5px">${E(o.lab)}</b> — ${E(String(o.t).slice(0,150))}${String(o.t).length>150?"…":""}</span><em>${o.k==="ref"?"+ apoyo":"+ al punto"}</em></button>`).join(""):`<span class="muted" style="font-size:14px">${pt.cref?"No hay sugerencias para esta cita.":"Póngale una cita bíblica en el paso 4 y aquí verá textos relacionados."}</span>`;
+    box.onclick=e=>{const b=e.target.closest("[data-j]");if(!b)return;const o=out[+b.dataset.j];
+      if(o.k==="ref"){ARM.apoyo=(ARM.apoyo?ARM.apoyo.replace(/\s*$/,"")+" · ":"")+o.lab;ap.value=ARM.apoyo;toast("Agregado a los textos de apoyo")}
+      else{ARM.puntos[i].ap=(ARM.puntos[i].ap?ARM.puntos[i].ap+"\n":"")+o.t;toast("Agregado al punto "+(i+1))}
+      b.disabled=true;guardar();pintarPasos()}})}
+/* ---------- paso 6: revisar y predicar ---------- */
+let NOMBRES=null;
+function revisar(){const A=ARM;const out=[];const add=(s,t,d)=>out.push({s,t,d});const w=x=>String(x||"").trim().split(/\s+/).filter(Boolean).length;
+  add(A.titulo.trim()?"ok":"no","Título",A.titulo.trim()?"":"Póngale un título a la enseñanza.");
+  add(A.ref.trim()&&A.texto.trim()?"ok":"no","Texto bíblico al comienzo",A.ref.trim()&&A.texto.trim()?"":"En el paso 1 toque «Usar este texto en la enseñanza».");
+  add(A.intro.trim()?"ok":"no","Introducción",A.intro.trim()?"":"Escriba la introducción en el paso 4.");
+  const P=A.puntos.filter(p=>p.t.trim()||p.ap.trim());
+  add(P.length>=2?"ok":"no",`Puntos: ${P.length}`,P.length>=2?(P.length>5?"Son muchos puntos: considere juntar algunos.":""):"Un mensaje necesita al menos dos puntos.");
+  const sinCita=P.filter(p=>!p.cref.trim()).length;add(!sinCita?"ok":"av","Cada punto con su cita bíblica",sinCita?`${sinCita} punto${sinCita>1?"s":""} sin cita.`:"");
+  const sinDes=P.filter(p=>!p.vin.some(v=>v.i.trim()||v.d.trim())&&!p.ap.trim()).length;add(!sinDes?"ok":"av","Cada punto desarrollado",sinDes?`${sinDes} punto${sinDes>1?"s":""} sin desarrollar.`:"");
+  const imp=[A.introImp,...A.puntos.map(p=>p.imp),A.imp1,A.imp2].filter(x=>x&&x.trim()).length;add(imp>=3?"ok":"av",`Frases de impacto: ${imp}`,imp>=3?"":"Reparta varias a lo largo del mensaje, no solo al final.");
+  const cw=w(A.concl);add(A.concl.trim()&&cw<=170?"ok":A.concl.trim()?"av":"no","Conclusión corta y firme",!A.concl.trim()?"Falta la conclusión.":cw>170?`Tiene ${cw} palabras: acórtela.`:"");
+  add((A.imp1||"").trim()||(A.imp2||"").trim()?"ok":"av","Frases de cierre",(A.imp1||"").trim()||(A.imp2||"").trim()?"":"Agregue una o dos frases de impacto para cerrar.");
+  if(NOMBRES){const md=croquisToMd(A);const s=new Set();for(const x of md.match(/\b[A-ZÁÉÍÓÚÑ][a-záéíóúñ]+\b/g)||[])if(NOMBRES.has(x)&&!/^(Dios|Señor|Jesús|Cristo|Espíritu|Padre|Hijo)$/.test(x))s.add(x);
+    add(s.size<=4?"ok":"av",`Personajes: ${s.size}`,s.size>4?`Menciona a ${[...s].slice(0,7).join(", ")}…: muchos personajes pueden desviar el tema.`:"")}
+  add(A.apoyo.trim()?"ok":"av","Textos de apoyo al final",A.apoyo.trim()?"":"Agregue algunos en el paso 5.");
+  const d=dur();add(d>=25&&d<=65?"ok":"av",`Duración estimada: ${d} minuto${d===1?"":"s"}`,d<25?"Es corto para una enseñanza completa: desarrolle más los puntos.":d>65?"Es largo: considere recortar.":"");
+  return out}
+function paso5(){if(!NOMBRES&&typeof bePer==="function")bePer().then(P=>{NOMBRES=new Set(Object.values(P.p).map(x=>x.n).filter(Boolean));if(M&&M.paso===5)ir(5,true)}).catch(()=>{});
+  const L=revisar();const ok=L.filter(x=>x.s==="ok").length;
+  return `<div class="kg-card"><h3>Revisión: ${ok} de ${L.length} listo</h3><ul class="kg-chk">${L.map(x=>`<li class="${x.s}"><i>${x.s==="ok"?"✓":"!"}</i><span>${E(x.t)}${x.d?`<small>${E(x.d)}</small>`:""}</span></li>`).join("")}</ul></div>
+  <div class="kg-card"><h3>Al púlpito</h3><div class="kg-row"><button class="btn primary" type="button" data-ka="predicar">Predicar</button><button class="btn" type="button" data-ka="bosq">Bosquejo para el púlpito</button><button class="btn" type="button" data-ka="hoja">Hoja para la congregación</button><button class="btn" type="button" data-ka="word">Descargar Word</button><button class="btn" type="button" data-ka="guardar">Guardar en su carpeta</button></div></div>`}
+function wire5(p){p.onclick=e=>{const b=e.target.closest("[data-ka]");if(!b)return;const md=croquisToMd(ARM),t=ARM.titulo||OPEN.titulo;try{flushArm()}catch(_){}
+  if(b.dataset.ka==="predicar")openPulpit(md,t,OPEN&&OPEN.id?"S"+OPEN.id:null);
+  if(b.dataset.ka==="bosq"&&typeof arSheet==="function")arSheet("bosq",md,t);
+  if(b.dataset.ka==="hoja"&&typeof arSheet==="function")arSheet("hoja",md,t);
+  if(b.dataset.ka==="word")exportWord(md,curStyle(),"",{...OPEN,titulo:t});
+  if(b.dataset.ka==="guardar")commitArm(OPEN.id,true)}}
+function install(){if(typeof go!=="function"||typeof CURRENT==="undefined")return setTimeout(install,200);
+  const v=document.getElementById("view");if(v)new MutationObserver(()=>{if(document.getElementById("armform")&&!document.getElementById("kgsteps"))montar()}).observe(v,{childList:true});montar()}
+setTimeout(install,0);
+})();
+
 </script>
 <script type="text/app">
 "use strict";
