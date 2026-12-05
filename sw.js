@@ -1,4 +1,4 @@
-const V="ar-75361a93";
+const V="ar-ba224c17";
 const CORE=["./", "OFL-Cormorant-Garamond.txt", "OFL-Literata.txt", "apple-touch-icon.png", "biblioteca-nueva.enc", "biblioteca.enc", "docx.js", "icon-192.png", "icon-512.png", "index.html", "libcrypt.js", "lugares.json", "manifest.webmanifest", "mapa.json", "reglamento.enc", "rv1909.json", "taller-lectura-italica.woff", "taller-lectura.woff", "taller-titulos-italica.woff", "taller-titulos.woff", "xref.json", "shim.js"];
 self.addEventListener("install",e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()))});
 self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith("ar-")&&k!==V&&k!=="ar-datos").map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
@@ -9,6 +9,7 @@ self.addEventListener("fetch",e=>{
     e.respondWith(caches.open("ar-fonts-c").then(async c=>{const hit=await c.match(r);const net=fetch(r).then(x=>{if(x&&(x.ok||x.type==="opaque"))c.put(r,x.clone());return x}).catch(()=>hit);return hit||net}));return}
   if(u.origin!==location.origin)return;
   if(!u.pathname.startsWith(new URL(self.registration.scope).pathname))return;
+  if(u.pathname.includes("/videos/"))return;
   if(u.pathname.includes("/datos/")){e.respondWith(caches.open("ar-datos").then(async c=>{const hit=await c.match(r);if(hit)return hit;try{const x=await fetch(r);if(x.ok)c.put(r,x.clone());return x}catch{return new Response("Sin conexión",{status:503})}}));return}
   e.respondWith((async()=>{
     const c=await caches.open(V);
