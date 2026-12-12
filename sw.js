@@ -1,4 +1,4 @@
-const V="ar-06259a9c";
+const V="ar-4044e115";
 const CORE=["./", "OFL-Cormorant-Garamond.txt", "OFL-Literata.txt", "apple-touch-icon.png", "biblioteca-nueva.enc", "biblioteca.enc", "comentario.js", "docx.js", "icon-192.png", "icon-512.png", "index.html", "libcrypt.js", "lugares.json", "manifest.webmanifest", "mapa.json", "reglamento.enc", "rv1909.json", "taller-lectura-italica.woff", "taller-lectura.woff", "taller-titulos-italica.woff", "taller-titulos.woff", "xref.json", "shim.js"];
 self.addEventListener("install",e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()))});
 self.addEventListener("activate",e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith("ar-")&&k!==V&&k!=="ar-datos").map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
