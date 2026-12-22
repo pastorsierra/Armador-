@@ -2,7 +2,7 @@
    Reemplaza lo que daba Claude: la IA (API de Anthropic con su clave), las descargas y el almacenamiento en el equipo. */
 (function(){
 "use strict";
-const TP=window.TP={kv:new Map(),cfgKey:"tp_cfg",version:"5e9bf47d"};
+const TP=window.TP={kv:new Map(),cfgKey:"tp_cfg",version:"44d00f0d"};
 /* ---------- almacenamiento: IndexedDB con copia en memoria ---------- */
 let idb=null;
 /* Safari en iPad/iPhone a veces deja «dormido» IndexedDB al pasar de una página a otra (por ejemplo, al volver
